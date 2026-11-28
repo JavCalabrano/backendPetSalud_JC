@@ -6,53 +6,98 @@ import com.petsalud.backendpetsalud.entity.Venta;
 import com.petsalud.backendpetsalud.repository.ProductoRepository;
 import com.petsalud.backendpetsalud.repository.UsuarioRepository;
 import com.petsalud.backendpetsalud.repository.VentaRepository;
-import com.petsalud.backendpetsalud.service.VentaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class VentaServiceImpl implements VentaService {
 
-    @Autowired
-    private VentaRepository ventaRepository;
+    private final VentaRepository ventaRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final ProductoRepository productoRepository;
 
     @Autowired
-    private UsuarioRepository usuarioRepository;
-
-    @Autowired
-    private ProductoRepository productoRepository;
+    public VentaServiceImpl(
+            VentaRepository ventaRepository,
+            UsuarioRepository usuarioRepository,
+            ProductoRepository productoRepository) {
+        this.ventaRepository = ventaRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.productoRepository = productoRepository;
+    }
 
     @Override
+    @Transactional
     public Venta realizarVenta(Long usuarioId, List<Long> productosIds) {
+        if (productosIds == null || productosIds.isEmpty()) {
+            throw new IllegalArgumentException("Debe incluir al menos un producto para realizar la venta");
+        }
+        if (productosIds.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("La lista de productos contiene identificadores invalidos");
+        }
+
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
 
-        List<Producto> productos = productoRepository.findAllById(productosIds);
+        // Agrupar cantidades solicitadas por ID de producto (soporta IDs repetidos en una misma venta)
+        Map<Long, Integer> cantidadesPorProducto = new LinkedHashMap<>();
+        for (Long productoId : productosIds) {
+            cantidadesPorProducto.merge(productoId, 1, Integer::sum);
+        }
 
-        if (productos.size() != productosIds.size()) {
+        List<Producto> productosEncontrados = productoRepository.findAllById(cantidadesPorProducto.keySet());
+        if (productosEncontrados.size() != cantidadesPorProducto.size()) {
             throw new IllegalArgumentException("Algunos productos no fueron encontrados");
         }
 
-        BigDecimal total = BigDecimal.ZERO;
-        for (Producto producto : productos) {
-            if (producto.getStock() <= 0) {
-                throw new IllegalArgumentException("El producto " + producto.getNombre() + " no tiene stock disponible");
-            }
-            // Restar stock
-            producto.setStock(producto.getStock() - 1);
-            productoRepository.save(producto);
+        Map<Long, Producto> productosPorId = productosEncontrados.stream()
+                .collect(Collectors.toMap(Producto::getId, Function.identity()));
 
-            total = total.add(producto.getPrecio());
+        // Validar stock y precios de TODOS los productos antes de descontar inventario (fail-fast)
+        BigDecimal total = BigDecimal.ZERO;
+        for (Map.Entry<Long, Integer> entry : cantidadesPorProducto.entrySet()) {
+            Producto producto = productosPorId.get(entry.getKey());
+            int cantidadSolicitada = entry.getValue();
+
+            if (producto.getStock() == null || producto.getStock() < cantidadSolicitada) {
+                throw new IllegalArgumentException(
+                        "El producto " + producto.getNombre() + " no tiene stock suficiente");
+            }
+            if (producto.getPrecio() == null || producto.getPrecio().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException(
+                        "El producto " + producto.getNombre() + " tiene un precio invalido");
+            }
+
+            total = total.add(producto.getPrecio().multiply(BigDecimal.valueOf(cantidadSolicitada)));
+        }
+
+        // Descontar stock solo una vez validadas todas las lineas de la venta
+        for (Map.Entry<Long, Integer> entry : cantidadesPorProducto.entrySet()) {
+            Producto producto = productosPorId.get(entry.getKey());
+            producto.setStock(producto.getStock() - entry.getValue());
+            productoRepository.save(producto);
+        }
+
+        List<Producto> productosVendidos = new ArrayList<>();
+        for (Long productoId : productosIds) {
+            productosVendidos.add(productosPorId.get(productoId));
         }
 
         Venta venta = Venta.builder()
                 .usuario(usuario)
-                .productos(productos)
+                .productos(productosVendidos)
                 .total(total)
                 .fecha(LocalDateTime.now())
                 .build();
@@ -75,4 +120,3 @@ public class VentaServiceImpl implements VentaService {
         return ventaRepository.findAll();
     }
 }
-

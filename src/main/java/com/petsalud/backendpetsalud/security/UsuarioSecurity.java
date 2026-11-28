@@ -3,6 +3,7 @@ package com.petsalud.backendpetsalud.security;
 import com.petsalud.backendpetsalud.repository.CitaRepository;
 import com.petsalud.backendpetsalud.repository.ExpedienteMedicoRepository;
 import com.petsalud.backendpetsalud.repository.MascotaRepository;
+import com.petsalud.backendpetsalud.repository.VentaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -10,7 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * Componente auxiliar de autorizacion a nivel de objeto (prevencion de IDOR)
  * para garantizar que un CLIENTE solo acceda a sus propios datos personales,
- * mascotas, citas y expedientes medicos.
+ * mascotas, citas, expedientes medicos y ventas.
  */
 @Component("seguridadUsuario")
 public class UsuarioSecurity {
@@ -18,15 +19,18 @@ public class UsuarioSecurity {
     private final MascotaRepository mascotaRepository;
     private final CitaRepository citaRepository;
     private final ExpedienteMedicoRepository expedienteMedicoRepository;
+    private final VentaRepository ventaRepository;
 
     @Autowired
     public UsuarioSecurity(
             MascotaRepository mascotaRepository,
             CitaRepository citaRepository,
-            ExpedienteMedicoRepository expedienteMedicoRepository) {
+            ExpedienteMedicoRepository expedienteMedicoRepository,
+            VentaRepository ventaRepository) {
         this.mascotaRepository = mascotaRepository;
         this.citaRepository = citaRepository;
         this.expedienteMedicoRepository = expedienteMedicoRepository;
+        this.ventaRepository = ventaRepository;
     }
 
     public boolean esPropioUsuario(Authentication authentication, Long usuarioId) {
@@ -66,6 +70,17 @@ public class UsuarioSecurity {
                 .map(expediente -> expediente.getMascota() != null
                         && expediente.getMascota().getPropietario() != null
                         && authUserId.equals(expediente.getMascota().getPropietario().getId()))
+                .orElse(false);
+    }
+
+    public boolean esPropietarioDeVenta(Authentication authentication, Long ventaId) {
+        Long authUserId = extraerUsuarioId(authentication);
+        if (authUserId == null || ventaId == null) {
+            return false;
+        }
+        return ventaRepository.findById(ventaId)
+                .map(venta -> venta.getUsuario() != null
+                        && authUserId.equals(venta.getUsuario().getId()))
                 .orElse(false);
     }
 

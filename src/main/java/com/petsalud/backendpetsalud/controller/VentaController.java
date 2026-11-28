@@ -26,7 +26,7 @@ public class VentaController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'EMPLEADO', 'GERENTE', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('EMPLEADO', 'GERENTE', 'ADMIN') or (hasRole('CLIENTE') and @seguridadUsuario.esPropietarioDeVenta(authentication, #id))")
     public ResponseEntity<Venta> obtenerVentaPorId(@PathVariable Long id) {
         return ventaService.obtenerVentaPorId(id)
                 .map(ResponseEntity::ok)

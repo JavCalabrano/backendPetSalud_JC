@@ -5,9 +5,11 @@ import com.petsalud.backendpetsalud.entity.ExpedienteMedico;
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.entity.Rol;
 import com.petsalud.backendpetsalud.entity.Usuario;
+import com.petsalud.backendpetsalud.entity.Venta;
 import com.petsalud.backendpetsalud.repository.CitaRepository;
 import com.petsalud.backendpetsalud.repository.ExpedienteMedicoRepository;
 import com.petsalud.backendpetsalud.repository.MascotaRepository;
+import com.petsalud.backendpetsalud.repository.VentaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,6 +37,9 @@ class UsuarioSecurityTest {
 
     @Mock
     private ExpedienteMedicoRepository expedienteMedicoRepository;
+
+    @Mock
+    private VentaRepository ventaRepository;
 
     @InjectMocks
     private UsuarioSecurity usuarioSecurity;
@@ -145,5 +150,25 @@ class UsuarioSecurityTest {
         assertThat(usuarioSecurity.esPropietarioDeExpediente(authPropietario, 404L)).isFalse();
         assertThat(usuarioSecurity.esPropietarioDeExpediente(authPropietario, null)).isFalse();
         assertThat(usuarioSecurity.esPropietarioDeExpediente(null, 500L)).isFalse();
+    }
+
+    @Test
+    @DisplayName("esPropietarioDeVenta permite solo al cliente comprador")
+    void esPropietarioDeVenta() {
+        Venta ventaPropia = Venta.builder().id(800L).usuario(clientePropietario).build();
+        Venta ventaAjena = Venta.builder().id(801L).usuario(otroCliente).build();
+        Venta ventaSinUsuario = Venta.builder().id(802L).build();
+
+        when(ventaRepository.findById(800L)).thenReturn(Optional.of(ventaPropia));
+        when(ventaRepository.findById(801L)).thenReturn(Optional.of(ventaAjena));
+        when(ventaRepository.findById(802L)).thenReturn(Optional.of(ventaSinUsuario));
+        when(ventaRepository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThat(usuarioSecurity.esPropietarioDeVenta(authPropietario, 800L)).isTrue();
+        assertThat(usuarioSecurity.esPropietarioDeVenta(authPropietario, 801L)).isFalse();
+        assertThat(usuarioSecurity.esPropietarioDeVenta(authPropietario, 802L)).isFalse();
+        assertThat(usuarioSecurity.esPropietarioDeVenta(authPropietario, 404L)).isFalse();
+        assertThat(usuarioSecurity.esPropietarioDeVenta(authPropietario, null)).isFalse();
+        assertThat(usuarioSecurity.esPropietarioDeVenta(null, 800L)).isFalse();
     }
 }
