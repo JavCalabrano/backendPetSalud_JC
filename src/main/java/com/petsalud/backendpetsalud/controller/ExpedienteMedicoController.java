@@ -17,7 +17,7 @@ public class ExpedienteMedicoController {
     private ExpedienteMedicoService expedienteMedicoService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('EMPLEADO', 'VETERINARIO', 'GERENTE', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('VETERINARIO', 'GERENTE', 'ADMIN')")
     public ResponseEntity<ExpedienteMedico> agregarRegistro(
             @RequestParam Long mascotaId,
             @RequestParam Long veterinarioId,
@@ -27,7 +27,7 @@ public class ExpedienteMedicoController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'EMPLEADO', 'VETERINARIO', 'GERENTE', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('VETERINARIO', 'GERENTE', 'ADMIN') or (hasRole('CLIENTE') and @seguridadUsuario.esPropietarioDeExpediente(authentication, #id))")
     public ResponseEntity<ExpedienteMedico> obtenerRegistroPorId(@PathVariable Long id) {
         return expedienteMedicoService.obtenerRegistroPorId(id)
                 .map(ResponseEntity::ok)
@@ -35,7 +35,7 @@ public class ExpedienteMedicoController {
     }
 
     @GetMapping("/mascota/{mascotaId}")
-    @PreAuthorize("hasAnyRole('CLIENTE', 'EMPLEADO', 'VETERINARIO', 'GERENTE', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('VETERINARIO', 'GERENTE', 'ADMIN') or (hasRole('CLIENTE') and @seguridadUsuario.esPropietarioDeMascota(authentication, #mascotaId))")
     public ResponseEntity<List<ExpedienteMedico>> listarRegistrosPorMascota(@PathVariable Long mascotaId) {
         List<ExpedienteMedico> registros = expedienteMedicoService.listarRegistrosPorMascota(mascotaId);
         return ResponseEntity.ok(registros);

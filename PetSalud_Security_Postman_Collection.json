@@ -1,0 +1,1213 @@
+{
+  "info": {
+    "_postman_id": "b8f9c2d1-4e7a-4b11-9c55-7a8e9f001122",
+    "name": "Clínica PetSalud - Seguridad Backend (Spring Security + JWT)",
+    "description": "Colección de pruebas funcionales y de seguridad para Clínica PetSalud (Semana 3 - Desarrollo Backend II PBY2202, Duoc UC).\n\nIncluye:\n1. Autenticación JWT y registro con cifrado BCrypt (guarda automáticamente los tokens en variables de colección).\n2. Pruebas de autorización basada en roles (CLIENTE, EMPLEADO, VETERINARIO, GERENTE, ADMIN).\n3. Pruebas de protección de datos personales (prevención de IDOR - Ley 19.628 / 21.719).\n4. Pruebas de rechazo 401 (sin token / JWT manipulado) y monitoreo de eventos de seguridad (/api/seguridad/eventos).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token_cliente",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token_empleado",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token_veterinario",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token_gerente",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token_admin",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cliente_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "otro_usuario_id",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "veterinario_id",
+      "value": "3",
+      "type": "string"
+    },
+    {
+      "key": "mascota_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "producto_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "nuevo_producto_id",
+      "value": "3",
+      "type": "string"
+    },
+    {
+      "key": "cita_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "expediente_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Autenticación y Registro (JWT + BCrypt)",
+      "description": "Endpoints públicos de inicio de sesión y registro. Los requests de Login guardan automáticamente el token JWT en las variables de la colección.",
+      "item": [
+        {
+          "name": "1.1 Login CLIENTE (Guarda token_cliente)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK y retorna JWT', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token).to.be.a('string');",
+                  "    pm.expect(jsonData.rol).to.eql('CLIENTE');",
+                  "    pm.collectionVariables.set('token_cliente', jsonData.token);",
+                  "    if (jsonData.usuarioId) {",
+                  "        pm.collectionVariables.set('cliente_id', String(jsonData.usuarioId));",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cliente@petsalud.cl\",\n  \"password\": \"Cliente123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Autentica al usuario con rol CLIENTE precargado por DataInitializer y almacena el JWT en {{token_cliente}}."
+          }
+        },
+        {
+          "name": "1.2 Login EMPLEADO (Guarda token_empleado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK y retorna JWT de EMPLEADO', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.rol).to.eql('EMPLEADO');",
+                  "    pm.collectionVariables.set('token_empleado', jsonData.token);",
+                  "    if (jsonData.usuarioId) {",
+                  "        pm.collectionVariables.set('otro_usuario_id', String(jsonData.usuarioId));",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"empleado@petsalud.cl\",\n  \"password\": \"Empleado123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.3 Login VETERINARIO (Guarda token_veterinario)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK y retorna JWT de VETERINARIO', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.rol).to.eql('VETERINARIO');",
+                  "    pm.collectionVariables.set('token_veterinario', jsonData.token);",
+                  "    if (jsonData.usuarioId) {",
+                  "        pm.collectionVariables.set('veterinario_id', String(jsonData.usuarioId));",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"veterinario@petsalud.cl\",\n  \"password\": \"Vet123456!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.4 Login GERENTE (Guarda token_gerente)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK y retorna JWT de GERENTE', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.rol).to.eql('GERENTE');",
+                  "    pm.collectionVariables.set('token_gerente', jsonData.token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"gerente@petsalud.cl\",\n  \"password\": \"Gerente123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.5 Login ADMIN en /api/login (Guarda token_admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK y retorna JWT de ADMIN', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.rol).to.eql('ADMIN');",
+                  "    pm.collectionVariables.set('token_admin', jsonData.token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@petsalud.cl\",\n  \"password\": \"Admin12345!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "login"]
+            }
+          }
+        },
+        {
+          "name": "1.6 Autorregistro Público de Cliente (BCrypt + Anti-Escalación)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Crea usuario con rol CLIENTE y oculta password en respuesta JSON', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 400]);",
+                  "    if (pm.response.code === 201) {",
+                  "        const jsonData = pm.response.json();",
+                  "        pm.expect(jsonData.rol).to.eql('CLIENTE');",
+                  "        pm.expect(jsonData).to.not.have.property('password');",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nuevo.cliente@petsalud.cl\",\n  \"password\": \"ClaveSegura2026!\",\n  \"nombre\": \"Valentina\",\n  \"apellido\": \"González\",\n  \"telefono\": \"+56987654321\",\n  \"direccion\": \"Av. Providencia 2100, Santiago\",\n  \"rol\": \"ADMIN\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registro",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "registro"]
+            },
+            "description": "Aunque se envíe 'rol': 'ADMIN' en el JSON, el endpoint fuerza Rol.CLIENTE, cifra la clave con BCrypt y omite el campo password en la respuesta."
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Rol CLIENTE (Permitidos 200 vs Denegados 403)",
+      "description": "Verifica que el rol CLIENTE pueda acceder a sus propios recursos y catálogo, pero reciba 403 Forbidden al intentar acceder a recursos de otros clientes (IDOR) o funciones de empleados/gerentes.",
+      "item": [
+        {
+          "name": "2.1 [200 OK] Consultar Catálogo de Productos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('CLIENTE puede listar productos (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_cliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "productos"]
+            }
+          }
+        },
+        {
+          "name": "2.2 [200 OK] Consultar Propio Perfil de Usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('CLIENTE puede ver su propio perfil (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json()).to.not.have.property('password');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_cliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{cliente_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios", "{{cliente_id}}"]
+            }
+          }
+        },
+        {
+          "name": "2.3 [200 OK] Registrar Mascota Propia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('CLIENTE puede registrar su mascota (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    if (data.id) {",
+                  "        pm.collectionVariables.set('mascota_id', String(data.id));",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_cliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Rocky\",\n  \"especie\": \"Canino\",\n  \"raza\": \"Golden Retriever\",\n  \"fechaNacimiento\": \"2023-06-15\",\n  \"sexo\": \"Macho\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/mascotas/propietario/{{cliente_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "mascotas", "propietario", "{{cliente_id}}"]
+            }
+          }
+        },
+        {
+          "name": "2.4 [200 OK] Agendar Cita Veterinaria",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('CLIENTE puede agendar cita médica (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    if (data.id) {",
+                  "        pm.collectionVariables.set('cita_id', String(data.id));",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_cliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas?mascotaId={{mascota_id}}&veterinarioId={{veterinario_id}}&fechaHora=2026-11-20T10:30:00&motivo=Vacunacion%20anual",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "citas"],
+              "query": [
+                {
+                  "key": "mascotaId",
+                  "value": "{{mascota_id}}"
+                },
+                {
+                  "key": "veterinarioId",
+                  "value": "{{veterinario_id}}"
+                },
+                {
+                  "key": "fechaHora",
+                  "value": "2026-11-20T10:30:00"
+                },
+                {
+                  "key": "motivo",
+                  "value": "Vacunacion%20anual"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.5 [200 OK] Realizar Compra Propia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('CLIENTE puede realizar compra para sí mismo (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_cliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[1]"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas?usuarioId={{cliente_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "ventas"],
+              "query": [
+                {
+                  "key": "usuarioId",
+                  "value": "{{cliente_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.6 [403 Forbidden - Anti-IDOR] Intentar Ver Perfil de Otro Usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Bloquea acceso horizontal IDOR a datos de otro usuario (403 Forbidden)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_cliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios/{{otro_usuario_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios", "{{otro_usuario_id}}"]
+            },
+            "description": "Demuestra cumplimiento de la Ley N° 19.628 / 21.719: un CLIENTE no puede consultar datos personales de otro usuario."
+          }
+        },
+        {
+          "name": "2.7 [403 Forbidden] Intentar Agregar Producto al Inventario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('CLIENTE no puede agregar productos al inventario (403 Forbidden)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_cliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Producto No Autorizado\",\n  \"descripcion\": \"Intento desde rol CLIENTE\",\n  \"precio\": 1000,\n  \"stock\": 50,\n  \"categoria\": \"Accesorios\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "productos"]
+            }
+          }
+        },
+        {
+          "name": "2.8 [403 Forbidden] Intentar Crear Expediente Médico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('CLIENTE no puede crear expedientes médicos (403 Forbidden)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_cliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Intento no autorizado\",\n  \"diagnostico\": \"Falso\",\n  \"tratamiento\": \"Ninguno\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes?mascotaId={{mascota_id}}&veterinarioId={{veterinario_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "expedientes"],
+              "query": [
+                {
+                  "key": "mascotaId",
+                  "value": "{{mascota_id}}"
+                },
+                {
+                  "key": "veterinarioId",
+                  "value": "{{veterinario_id}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Rol EMPLEADO y VETERINARIO (Operación y Clínica)",
+      "description": "Pruebas funcionales para el personal operativo de sucursal (EMPLEADO) y personal clínico (VETERINARIO).",
+      "item": [
+        {
+          "name": "3.1 [200 OK] EMPLEADO Consulta Productos con Stock Bajo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('EMPLEADO puede consultar stock bajo (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_empleado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/stock-bajo?cantidad=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "productos", "stock-bajo"],
+              "query": [
+                {
+                  "key": "cantidad",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.2 [200 OK] EMPLEADO Actualiza Stock de Producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('EMPLEADO puede actualizar stock operativo (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_empleado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Alimento Premium Adulto 15kg\",\n  \"descripcion\": \"Alimento balanceado para perros adultos\",\n  \"precio\": 45990,\n  \"stock\": 40,\n  \"categoria\": \"Alimentos\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{producto_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "productos", "{{producto_id}}"]
+            }
+          }
+        },
+        {
+          "name": "3.3 [200 OK] VETERINARIO Registra Expediente Médico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('VETERINARIO puede registrar diagnóstico en expediente médico (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    if (data.id) {",
+                  "        pm.collectionVariables.set('expediente_id', String(data.id));",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_veterinario}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Control preventivo anual\",\n  \"diagnostico\": \"Paciente en excelente condición clínica\",\n  \"tratamiento\": \"Vacuna óctuple y desparasitación interna\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes?mascotaId={{mascota_id}}&veterinarioId={{veterinario_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "expedientes"],
+              "query": [
+                {
+                  "key": "mascotaId",
+                  "value": "{{mascota_id}}"
+                },
+                {
+                  "key": "veterinarioId",
+                  "value": "{{veterinario_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.4 [403 Forbidden] EMPLEADO Intenta Eliminar un Producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('EMPLEADO no tiene permiso para eliminar productos del catálogo (403 Forbidden)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_empleado}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{producto_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "productos", "{{producto_id}}"]
+            }
+          }
+        },
+        {
+          "name": "3.5 [403 Forbidden] VETERINARIO Intenta Eliminar Expediente Médico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('VETERINARIO no puede eliminar expedientes clínicos (403 Forbidden)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_veterinario}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/expedientes/{{expediente_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "expedientes", "{{expediente_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Rol GERENTE y ADMIN (Supervisión Total y Auditoría)",
+      "description": "Pruebas exclusivas para los roles de supervisión gerencial y administración del sistema.",
+      "item": [
+        {
+          "name": "4.1 [200 OK] GERENTE Agrega Nuevo Producto al Catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('GERENTE puede incorporar nuevos productos (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    if (data.id) {",
+                  "        pm.collectionVariables.set('nuevo_producto_id', String(data.id));",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_gerente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Suplemento Articular Condroprotector\",\n  \"descripcion\": \"Suplemento nutricional para perros senior\",\n  \"precio\": 28990,\n  \"stock\": 30,\n  \"categoria\": \"Suplementos\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "productos"]
+            }
+          }
+        },
+        {
+          "name": "4.2 [200 OK] GERENTE Lista Todos los Usuarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('GERENTE puede listar todos los usuarios sin exponer contraseñas (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const users = pm.response.json();",
+                  "    pm.expect(users).to.be.an('array');",
+                  "    pm.expect(users[0]).to.not.have.property('password');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_gerente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"]
+            }
+          }
+        },
+        {
+          "name": "4.3 [200 OK] GERENTE Consulta Reporte Consolidado de Ventas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('GERENTE puede consultar todas las ventas de la clínica (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_gerente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ventas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "ventas"]
+            }
+          }
+        },
+        {
+          "name": "4.4 [200 OK] GERENTE Consulta Bitácora de Monitoreo de Seguridad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('GERENTE accede al monitoreo de actividades sospechosas (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_gerente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/seguridad/eventos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "seguridad", "eventos"]
+            }
+          }
+        },
+        {
+          "name": "4.5 [204 No Content] GERENTE Elimina Producto del Catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('GERENTE puede dar de baja un producto (204 No Content)', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_gerente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos/{{nuevo_producto_id}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "productos", "{{nuevo_producto_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Pruebas de Amenazas (401 Sin Token, JWT Adulterado y Fuerza Bruta)",
+      "description": "Verifica la protección del backend frente a accesos no autenticados, manipulación de firma criptográfica del JWT y credenciales incorrectas.",
+      "item": [
+        {
+          "name": "5.1 [401 Unauthorized] Acceso Sin Token JWT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza solicitud sin token con 401 y cabeceras de seguridad', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.response.to.have.header('Content-Security-Policy');",
+                  "    pm.response.to.have.header('X-Content-Type-Options');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "productos"]
+            }
+          }
+        },
+        {
+          "name": "5.2 [401 Unauthorized] Acceso con Token JWT Adulterado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza token JWT manipulado por firma inválida (401 Unauthorized)', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbkBwZXRzYWx1ZC5jbCIsInJvbCI6IkFETUlOIn0.firma_falsa_manipulada",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/usuarios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "usuarios"]
+            }
+          }
+        },
+        {
+          "name": "5.3 [401 Unauthorized] Login con Credenciales Incorrectas (Monitoreo Fuerza Bruta)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza credenciales inválidas (401 o 429 si superó 5 intentos)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 429]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"atacante@petsalud.cl\",\n  \"password\": \"ClaveIncorrecta123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Si ejecutas esta petición 5 veces seguidas, al 6to intento responderá HTTP 429 Too Many Requests y registrará ALERTA_FUERZA_BRUTA en /api/seguridad/eventos."
+          }
+        }
+      ]
+    }
+  ]
+}
