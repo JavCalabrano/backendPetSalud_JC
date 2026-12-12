@@ -76,6 +76,8 @@ public class SecurityConfig {
                 // Reglas de autorizacion por URL y metodo HTTP (Defensa en Profundidad junto a @PreAuthorize)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/api/login", "/api/usuarios/registro", "/h2-console/**").permitAll()
+                        // Se agregan las rutas de documentación de acceso libre para hacer las pruebas en desarrollo
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/seguridad/**", "/api/admin/**").hasAnyRole("GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/usuarios").hasAnyRole("GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/usuarios/**").hasAnyRole("GERENTE", "ADMIN")
