@@ -132,4 +132,9 @@ public class CitaServiceImpl implements CitaService {
         }
         return citaRepository.findByFechaHoraBetween(inicio, fin);
     }
+
+    @Override
+    public List<Cita> listarTodasLasCitas() {
+        return citaRepository.findAll();
+    }
 }

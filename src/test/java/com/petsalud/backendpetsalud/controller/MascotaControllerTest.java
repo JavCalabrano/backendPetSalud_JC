@@ -8,6 +8,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.petsalud.backendpetsalud.entity.Rol;
 import com.petsalud.backendpetsalud.entity.Usuario;
+import com.petsalud.backendpetsalud.hateoas.MascotaModelAssembler;
 import com.petsalud.backendpetsalud.security.JwtAuthenticationFilter;
 import com.petsalud.backendpetsalud.security.SecurityAuditService;
 import com.petsalud.backendpetsalud.security.UsuarioSecurity;
@@ -20,6 +21,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @AutoConfigureMockMvc(addFilters = false) // Los test de seguridad están en su propia clase
 @WebMvcTest(MascotaController.class)
-@Import(MascotaController.class)
+@Import(MascotaModelAssembler.class)
 @DisplayName("Pruebas de lógica de Mascota Controller")
 public class MascotaControllerTest {
 
@@ -92,12 +94,13 @@ public class MascotaControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(mascota1)))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.nombre").value("Pelusa"))
                 .andExpect(jsonPath("$.especie").value("Perro"))
                 .andExpect(jsonPath("$.raza").value("Bulldog"))
-                .andExpect(jsonPath("$.sexo").value("Masculino"));
+                .andExpect(jsonPath("$.sexo").value("Masculino"))
+                .andExpect(jsonPath("$._links.self.href").exists());
     }
 
     @Test
@@ -109,8 +112,9 @@ public class MascotaControllerTest {
                .with(csrf())
                .contentType(MediaType.APPLICATION_JSON))
                .andExpect(status().isOk())
-               .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-               .andExpect(jsonPath("$.id").value(1));
+               .andExpect(content().contentTypeCompatibleWith(MediaTypes.HAL_JSON))
+               .andExpect(jsonPath("$.id").value(1))
+               .andExpect(jsonPath("$._links.self.href").exists());
     }
 
     @Test
@@ -218,12 +222,13 @@ public class MascotaControllerTest {
         mockMvc.perform(get("/api/mascotas/propietario/{id}", 1L)
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[1].id").value(2))
-                .andExpect(jsonPath("$[0].nombre").value("Pelusa"))
-                .andExpect(jsonPath("$[1].nombre").value("Gatuso"));
+                .andExpect(jsonPath("$._embedded.mascotaList").isArray())
+                .andExpect(jsonPath("$._embedded.mascotaList.length()").value(2))
+                .andExpect(jsonPath("$._embedded.mascotaList[0].id").value(1))
+                .andExpect(jsonPath("$._embedded.mascotaList[1].id").value(2))
+                .andExpect(jsonPath("$._embedded.mascotaList[0].nombre").value("Pelusa"))
+                .andExpect(jsonPath("$._embedded.mascotaList[1].nombre").value("Gatuso"))
+                .andExpect(jsonPath("$._links.self.href").exists());
     }
 
     @Test
@@ -244,8 +249,8 @@ public class MascotaControllerTest {
 
         mockMvc.perform(get("/api/mascotas/propietario/{id}", 2L))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$._embedded").doesNotExist())
+                .andExpect(jsonPath("$._links.self.href").exists());
     }
 
 

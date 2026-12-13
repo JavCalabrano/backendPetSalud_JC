@@ -185,7 +185,7 @@ class CitaYExpedienteSecurityTest {
         mockMvc.perform(get("/api/citas/mascota/" + mascotaCliente1.getId())
                         .header("Authorization", "Bearer " + tokenCliente1))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$._embedded.citaList.length()").value(1));
 
         // Cliente 2 (otro propietario) NO puede ver, agendar ni cancelar citas de la mascota de Cliente 1
         mockMvc.perform(get("/api/citas/" + citaId)
@@ -274,14 +274,14 @@ class CitaYExpedienteSecurityTest {
         mockMvc.perform(get("/api/citas/veterinario/" + veterinario.getId())
                         .header("Authorization", "Bearer " + tokenVet))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$._embedded.citaList.length()").value(1));
 
         mockMvc.perform(get("/api/citas/entre-fechas")
                         .param("inicio", fechaFutura.minusHours(1).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
                         .param("fin", fechaFutura.plusHours(1).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
                         .header("Authorization", "Bearer " + tokenVet))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$._embedded.citaList.length()").value(1));
 
         // Actualizar estado a Completada
         mockMvc.perform(put("/api/citas/" + citaId + "/estado")
@@ -361,7 +361,7 @@ class CitaYExpedienteSecurityTest {
         mockMvc.perform(get("/api/expedientes/mascota/" + mascotaCliente1.getId())
                         .header("Authorization", "Bearer " + tokenCliente1))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$._embedded.expedienteMedicoList.length()").value(1));
 
         // CLIENTE 2 recibe 403 Forbidden al intentar ver expediente de la mascota de CLIENTE 1 (anti-IDOR)
         mockMvc.perform(get("/api/expedientes/" + expId)

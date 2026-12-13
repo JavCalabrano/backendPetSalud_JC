@@ -73,6 +73,11 @@ public class ExpedienteMedicoServiceImpl implements ExpedienteMedicoService {
     }
 
     @Override
+    public List<ExpedienteMedico> listarTodosLosRegistros() {
+        return expedienteMedicoRepository.findAll();
+    }
+
+    @Override
     public void eliminarRegistro(Long id) {
         if (!expedienteMedicoRepository.existsById(id)) {
             throw new IllegalArgumentException("Expediente medico no encontrado");

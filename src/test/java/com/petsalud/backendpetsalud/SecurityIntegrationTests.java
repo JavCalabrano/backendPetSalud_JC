@@ -250,7 +250,7 @@ class SecurityIntegrationTests {
                         .param("cantidad", "5")
                         .header("Authorization", "Bearer " + tokenEmpleado))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].nombre").value("Alimento Gato Premium 10kg"));
+                .andExpect(jsonPath("$._embedded.productoList[0].nombre").value("Alimento Gato Premium 10kg"));
 
         Producto actualizado = Producto.builder()
                 .nombre("Alimento Gato Premium 10kg")
