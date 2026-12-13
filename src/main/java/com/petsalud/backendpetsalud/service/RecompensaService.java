@@ -9,5 +9,6 @@ public interface RecompensaService {
     Recompensa agregarRecompensa(Long usuarioId, Recompensa recompensa);
     Optional<Recompensa> obtenerRecompensaPorId(Long id);
     List<Recompensa> listarRecompensasPorUsuario(Long usuarioId);
+    List<Recompensa> listarTodasLasRecompensas();
     void eliminarRecompensa(Long id);
 }

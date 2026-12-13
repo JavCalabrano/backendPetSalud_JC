@@ -5,6 +5,7 @@ import com.petsalud.backendpetsalud.entity.Producto;
 import com.petsalud.backendpetsalud.entity.Rol;
 import com.petsalud.backendpetsalud.entity.Usuario;
 import com.petsalud.backendpetsalud.entity.Venta;
+import com.petsalud.backendpetsalud.hateoas.VentaModelAssembler;
 import com.petsalud.backendpetsalud.security.GlobalExceptionHandler;
 import com.petsalud.backendpetsalud.security.JwtAuthenticationFilter;
 import com.petsalud.backendpetsalud.security.SecurityAuditService;
@@ -16,6 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @AutoConfigureMockMvc(addFilters = false) // Los test de seguridad están en su propia clase
 @WebMvcTest(VentaController.class)
+@Import(VentaModelAssembler.class)
 @DisplayName("Pruebas de lógica de Ventas Controller")
 public class VentaControllerTest {
 
@@ -108,10 +112,11 @@ public class VentaControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(idsProductos)))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.usuario.id").value(1))
-                .andExpect(jsonPath("$.productos.length()").value(3));
+                .andExpect(jsonPath("$.productos.length()").value(3))
+                .andExpect(jsonPath("$._links.self.href").exists());
 
     }
 
@@ -147,10 +152,11 @@ public class VentaControllerTest {
 
         mockMvc.perform(get("/api/ventas/usuario/{usuarioId}", 1L))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].productos.length()").value(3))
-                .andExpect(jsonPath("$[0].usuario.nombre").value("Dante"));
+                .andExpect(jsonPath("$._embedded.ventaList.length()").value(1))
+                .andExpect(jsonPath("$._embedded.ventaList[0].id").value(1))
+                .andExpect(jsonPath("$._embedded.ventaList[0].productos.length()").value(3))
+                .andExpect(jsonPath("$._embedded.ventaList[0].usuario.nombre").value("Dante"))
+                .andExpect(jsonPath("$._links.self.href").exists());
 
     }
 
@@ -174,8 +180,8 @@ public class VentaControllerTest {
 
         mockMvc.perform(get("/api/ventas/usuario/{usuarioID}", 99l))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$._embedded").doesNotExist())
+                .andExpect(jsonPath("$._links.self.href").exists());
 
     }
 
@@ -200,12 +206,13 @@ public class VentaControllerTest {
 
         mockMvc.perform(get("/api/ventas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[1].id").value(2))
-                .andExpect(jsonPath("$[0].productos.length()").value(3))
-                .andExpect(jsonPath("$[1].productos.length()").value(2))
-                .andExpect(jsonPath("$[1].usuario.nombre").value("Paco"));
+                .andExpect(jsonPath("$._embedded.ventaList").isArray())
+                .andExpect(jsonPath("$._embedded.ventaList[0].id").value(1))
+                .andExpect(jsonPath("$._embedded.ventaList[1].id").value(2))
+                .andExpect(jsonPath("$._embedded.ventaList[0].productos.length()").value(3))
+                .andExpect(jsonPath("$._embedded.ventaList[1].productos.length()").value(2))
+                .andExpect(jsonPath("$._embedded.ventaList[1].usuario.nombre").value("Paco"))
+                .andExpect(jsonPath("$._links.self.href").exists());
     }
 
 }

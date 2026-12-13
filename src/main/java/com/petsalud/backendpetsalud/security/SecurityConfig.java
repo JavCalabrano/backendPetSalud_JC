@@ -57,7 +57,7 @@ public class SecurityConfig {
                 // Cabeceras de seguridad frente a XSS, MIME sniffing, Clickjacking y degradacion HTTPS
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp
-                                .policyDirectives("default-src 'self'; frame-ancestors 'self'; form-action 'self'"))
+                                .policyDirectives("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; form-action 'self'"))
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
                         .contentTypeOptions(Customizer.withDefaults())
                         .httpStrictTransportSecurity(hsts -> hsts
@@ -75,7 +75,17 @@ public class SecurityConfig {
                 )
                 // Reglas de autorizacion por URL y metodo HTTP (Defensa en Profundidad junto a @PreAuthorize)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/api/login", "/api/usuarios/registro", "/h2-console/**").permitAll()
+                        .requestMatchers(
+                                "/api/auth/**",
+                                "/api/login",
+                                "/api/usuarios/registro",
+                                "/h2-console/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml"
+                        ).permitAll()
                         .requestMatchers("/api/seguridad/**", "/api/admin/**").hasAnyRole("GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/usuarios").hasAnyRole("GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/usuarios/**").hasAnyRole("GERENTE", "ADMIN")
@@ -83,11 +93,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasAnyRole("EMPLEADO", "GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/productos/**").hasAnyRole("GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/productos/stock-bajo").hasAnyRole("EMPLEADO", "GERENTE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/citas").hasAnyRole("EMPLEADO", "VETERINARIO", "GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/citas/*/estado").hasAnyRole("EMPLEADO", "VETERINARIO", "GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/citas/veterinario/**", "/api/citas/entre-fechas").hasAnyRole("EMPLEADO", "VETERINARIO", "GERENTE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/expedientes").hasAnyRole("VETERINARIO", "GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/expedientes/**").hasAnyRole("VETERINARIO", "GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/expedientes/**").hasAnyRole("CLIENTE", "VETERINARIO", "GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/expedientes/**").hasAnyRole("GERENTE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/mascotas").hasAnyRole("EMPLEADO", "VETERINARIO", "GERENTE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/recompensas").hasAnyRole("EMPLEADO", "GERENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/ventas").hasAnyRole("GERENTE", "ADMIN")
                         .anyRequest().authenticated()
                 )

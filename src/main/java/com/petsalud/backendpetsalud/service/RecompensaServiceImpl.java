@@ -43,6 +43,11 @@ public class RecompensaServiceImpl implements RecompensaService {
     }
 
     @Override
+    public List<Recompensa> listarTodasLasRecompensas() {
+        return recompensaRepository.findAll();
+    }
+
+    @Override
     public void eliminarRecompensa(Long id) {
         recompensaRepository.deleteById(id);
     }

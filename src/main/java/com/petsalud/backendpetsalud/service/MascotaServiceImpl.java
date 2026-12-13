@@ -76,6 +76,11 @@ public class MascotaServiceImpl implements MascotaService {
         return mascotaRepository.findByPropietarioId(propietarioId);
     }
 
+    @Override
+    public List<Mascota> listarTodasLasMascotas() {
+        return mascotaRepository.findAll();
+    }
+
     private void validarDatosMascota(Mascota mascota) {
         if (mascota == null
                 || mascota.getNombre() == null || mascota.getNombre().isBlank()
